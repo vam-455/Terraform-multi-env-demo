@@ -10,7 +10,7 @@ crash.log
 crash.*.log
 
 # Terraform variable files (may contain secrets)
-*.tfvars
+#*.tfvars (In this project we are using non-sensitive values so *.tfvars is commented in .gitignore file so that we can push to github)
 *.tfvars.json
 
 # Terraform override files
