@@ -1,0 +1,38 @@
+WORKSTATION EC2
+Ubuntu 24.04
+Terraform + AWS CLI + Git
+        |
+        | git push
+        v
+GITHUB REPOSITORY
+        |
+        | Jenkins checkout
+        v
+JENKINS EC2
+Ubuntu 24.04
+Jenkins + Terraform + AWS CLI
+        |
+        | IAM Role
+        v
+AWS ACCOUNT
+        |
+        +---- DEV
+        |      VPC
+        |      EC2
+        |      Security Group
+        |
+        +---- QA
+        |      VPC
+        |      EC2
+        |      Security Group
+        |
+        +---- PROD
+        |      VPC
+        |      EC2
+        |      Security Group
+        |
+        +---- S3 Backend
+               |
+               +-- dev/terraform.tfstate
+               +-- qa/terraform.tfstate
+               +-- prod/terraform.tfstate
