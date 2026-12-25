@@ -46,7 +46,7 @@ module "security_group" {
 module "ec2" {
   source = "../../modules/ec2"
 
-  instance_name      = "dev-ec2" 
+  instance_name      = "dev-ec2"
   environment        = var.environment
   ami_id             = var.ami_id
   instance_type      = var.instance_type
