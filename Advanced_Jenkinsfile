@@ -1,0 +1,239 @@
+pipeline {
+
+    age*t any
+
+    options {
+        times*amps()
+        disableConcurrentBu*lds()
+        skipDefaultCheckout(*rue)
+        timeout(time: 120, un*t: 'MINUTES')
+    }
+
+    environme*t {
+        TF_IN_AUTOMATION = 'tr*e'
+        TF_INPUT = 'false'
+    *
+
+    stages {
+
+        stage('Che*kout') {
+            steps {
+     *          checkout scm
+
+          *     sh '''
+                    ec*o "Deploying Git revision:"
+      *             git rev-parse HEAD
+  *             '''
+            }
+   *    }
+
+        stage('Terraform Fo*mat Check') {
+            steps {
+*               sh '''
+            *       terraform fmt -check -recur*ive
+                '''
+          * }
+        }
+
+        stage('Verif* AWS Identity') {
+            step* {
+                sh '''
+        *           aws sts get-caller-iden*ity
+                '''
+          * }
+        }
+
+        stage('DEV -*Init and Validate') {
+            *teps {
+                dir('enviro*ments/dev') {
+                    *h '''
+                        terr*form init -input=false
+           *            terraform validate
+   *                '''
+              * }
+            }
+        }
+
+      * stage('DEV - Plan') {
+           *steps {
+                dir('envir*nments/dev') {
+                   *sh '''
+                        ter*aform plan \
+                     *    -input=false \
+               *          -out=dev.tfplan
+
+       *                terraform show -no*color dev.tfplan
+                 *  '''
+                }
+          * }
+        }
+
+        stage('DEV -*Approval') {
+            steps {
+ *              timeout(time: 15, un*t: 'MINUTES') {
+                  * input(
+                        me*sage: 'Approve DEV Terraform deplo*ment?',
+                        ok* 'Deploy DEV'
+                    *
+                }
+            }
+ *      }
+
+        stage('DEV - Appl*') {
+            steps {
+         *      dir('environments/dev') {
+  *                 sh '''
+          *             terraform apply \
+   *                      -input=false*\
+                          dev.tf*lan
+                    '''
+      *         }
+            }
+        }*
+        stage('DEV - Verify') {
+ *          steps {
+                *ir('environments/dev') {
+         *          sh '''
+                 *      terraform output
+           *            terraform state list
+ *                  '''
+            *   }
+            }
+        }
+
+    *   stage('QA - Init and Validate')*{
+            steps {
+            *   dir('environments/qa') {
+      *             sh '''
+              *         terraform init -input=fal*e
+                        terrafor* validate
+                    '''
+*               }
+            }
+   *    }
+
+        stage('QA - Plan') *
+            steps {
+             *  dir('environments/qa') {
+       *            sh '''
+               *        terraform plan \
+         *                -input=false \
+   *                      -out=qa.tfpl*n
+
+                        terrafo*m show -no-color qa.tfplan
+       *            '''
+                }
+*           }
+        }
+
+        st*ge('QA - Approval') {
+            *teps {
+                timeout(tim*: 30, unit: 'MINUTES') {
+         *          input(
+                 *      message: 'DEV succeeded. App*ove QA deployment?',
+             *          ok: 'Deploy QA'
+        *           )
+                }
+   *        }
+        }
+
+        stage*'QA - Apply') {
+            steps *
+                dir('environments*qa') {
+                    sh '''
+*                       terraform a*ply \
+                          -i*put=false \
+                      *   qa.tfplan
+                    '*'
+                }
+            }
+*       }
+
+        stage('QA - Veri*y') {
+            steps {
+        *       dir('environments/qa') {
+  *                 sh '''
+          *             terraform output
+    *                   terraform state*list
+                    '''
+     *          }
+            }
+        *
+
+        stage('PROD - Init and V*lidate') {
+            steps {
+   *            dir('environments/prod*) {
+                    sh '''
+   *                    terraform init*-input=false
+                     *  terraform validate
+             *      '''
+                }
+      *     }
+        }
+
+        stage('P*OD - Plan') {
+            steps {
+*               dir('environments/p*od') {
+                    sh '''
+*                       terraform p*an \
+                          -in*ut=false \
+                       *  -out=prod.tfplan
+
+              *         terraform show -no-color *rod.tfplan
+                    '''*                }
+            }
+  *     }
+
+        stage('PROD - Appr*val') {
+            steps {
+      *         timeout(time: 30, unit: '*INUTES') {
+                    inp*t(
+                        message* 'QA succeeded. Approve PRODUCTION*deployment?',
+                    *   ok: 'Deploy Production',
+      *                 submitter: 'terra*orm-prod-approver'
+               *    )
+                }
+          * }
+        }
+
+        stage('PROD * Apply') {
+            steps {
+   *            dir('environments/prod*) {
+                    sh '''
+   *                    terraform appl* \
+                          -inpu*=false \
+                         *prod.tfplan
+                    ''*
+                }
+            }
+ *      }
+
+        stage('PROD - Ver*fy') {
+            steps {
+       *        dir('environments/prod') {*                    sh '''
+       *                terraform output
+ *                      terraform st*te list
+                    '''
+  *             }
+            }
+     *  }
+    }
+
+    post {
+        succ*ss {
+            echo 'DEV -> QA -* PROD promotion completed successf*lly.'
+        }
+
+        failure {*            echo 'Environment prom*tion failed. Review Jenkins logs.'*        }
+
+        aborted {
+     *      echo 'Environment promotion *as aborted.'
+        }
+
+        al*ays {
+            sh '''
+         *      find environments -type f -n*me '*.tfplan' -delete
+            *''
+        }
+    }
+}
